@@ -87,11 +87,12 @@ CLAUDE_CONFIG = {
     "temperature": 0.8,
 }
 
+MINIMAX_MODEL = os.getenv("MINIMAX_MODEL", "").strip() or "MiniMax-M2.5"
 MINIMAX_CONFIG = {
-    "model": "MiniMax-M2.5",        # MiniMax-M2.5 (204K context)
+    "model": MINIMAX_MODEL,
     "base_url": "https://api.minimax.io/v1",
     "max_tokens": 8192,
-    "temperature": 0.8,
+    "temperature": 1.0 if MINIMAX_MODEL == "MiniMax-M4" else 0.8,
 }
 
 # Persona → Model Routing
@@ -161,7 +162,7 @@ if MINIMAX_AVAILABLE and MINIMAX_API_KEY:
             base_url=MINIMAX_CONFIG["base_url"],
             api_key=MINIMAX_API_KEY
         )
-        logger.debug("✅ MiniMax SDK initialized (MiniMax-M2.5 via OpenAI-compatible API)")
+        logger.debug("✅ MiniMax SDK initialized (%s via OpenAI-compatible API)", MINIMAX_MODEL)
     except Exception as e:
         logger.warning(f"⚠️ MiniMax client initialization failed: {e}")
         minimax_client = None
@@ -253,7 +254,7 @@ class GenesisConnector:
         if self.has_claude:
             backends.append("Claude 3.5 Sonnet")
         if self.has_minimax:
-            backends.append("MiniMax-M2.5")
+            backends.append(MINIMAX_MODEL)
 
         if backends:
             logger.info(f"✅ Genesis Connector: Multi-model mode ({' + '.join(backends)})")
@@ -515,7 +516,7 @@ class GenesisConnector:
         if self.has_claude:
             available.append("Claude 3.5 Sonnet")
         if self.has_minimax:
-            available.append("MiniMax-M2.5")
+            available.append(MINIMAX_MODEL)
 
         status = " + ".join(available) if available else "No AI backends available"
 
